@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earth Grid Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; font-family: -apple-system, Arial, sans-serif; }
+  #map { width: 100%; height: 100%; }
+  .legend {
+    position: absolute; bottom: 20px; left: 10px; z-index: 1000;
+    background: rgba(20,20,20,0.9); color: #eee;
+    padding: 12px 14px; border-radius: 10px; font-size: 12px;
+    max-width: 240px; line-height: 1.4; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  .legend b { font-size: 13px; }
+  .legend .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  .leaflet-control-layers { font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="legend">
+  <b>Legend</b><br><br>
+  <span class="dot" style="background:#F5D060;"></span>
+  <b>Natural / Telluric Grid</b><br>
+  <span style="font-size:11px; opacity:0.85;">Traditional "ley line" route per earth-mysteries lore (Michell, Miller). Not scientifically measured.</span><br><br>
+  <span class="dot" style="background:#B22222;"></span>
+  <b>Architectural Grid</b><br>
+  <span style="font-size:11px; opacity:0.85;">Real churches, cathedrals, monuments with documented coordinates & history.</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const map = L.map('map').setView([49.5, -0.5], 6);
+
+const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Esri, Maxar, Earthstar Geographics', maxZoom: 18
+}).addTo(map);
+
+const reference = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: 'CartoDB', maxZoom: 18
+});
+
+const sites = [
+  { name: "St Michael's Mount, Cornwall", coords: [50.1180, -5.4767],
+    note: "Tidal island; medieval priory and castle. Traditional western terminus of the Michael/Mary line." },
+  { name: "Glastonbury Tor", coords: [51.1447, -2.6989],
+    note: "Hill topped by St Michael's Tower (14th c.); pre-Christian site, associated with Arthurian legend." },
+  { name: "Avebury Henge", coords: [51.4285, -1.8547],
+    note: "Neolithic henge and stone circle, c. 2600 BCE. UNESCO World Heritage Site." },
+  { name: "Stonehenge", coords: [51.1789, -1.8262],
+    note: "Neolithic/Bronze Age stone monument, c. 3000-2000 BCE. Solstice-aligned." },
+  { name: "St Michael's Church, Othery", coords: [51.0733, -2.8656],
+    note: "Somerset parish church on the traditional Michael line route." },
+  { name: "Bury St Edmunds Abbey", coords: [52.2465, 0.7169],
+    note: "Former Benedictine abbey, founded 1020 CE." },
+  { name: "Chartres Cathedral", coords: [48.4474, 1.4880],
+    note: "Gothic cathedral, mostly built 1194-1220 CE, on the site of earlier churches." },
+  { name: "Mont Saint-Michel", coords: [48.6361, -1.5115],
+    note: "Tidal island abbey, founded 708 CE, dedicated to the Archangel Michael." },
+  { name: "Sacra di San Michele, Italy", coords: [45.1022, 7.3417],
+    note: "Abbey in Piedmont, built from the 10th c. CE; part of the 'St Michael's Sword' alignment." }
+];
+
+const byName = Object.fromEntries(sites.map(s => [s.name, s]));
+
+const ukLineOrder = ["St Michael's Mount, Cornwall", "Glastonbury Tor", "Avebury Henge",
+                      "Stonehenge", "St Michael's Church, Othery", "Bury St Edmunds Abbey"];
+const euLineOrder = ["Mont Saint-Michel", "Sacra di San Michele, Italy", "Chartres Cathedral"];
+
+// --- Natural / Telluric layer (gold) ---
+const naturalLayer = L.layerGroup();
+
+L.polyline(ukLineOrder.map(n => byName[n].coords), {
+  color: '#D4AF37', weight: 4, opacity: 0.8, smoothFactor: 3
+}).bindTooltip("Traditional 'Michael/Mary' line route — folklore, not measured data")
+  .addTo(naturalLayer);
+
+L.polyline(euLineOrder.map(n => byName[n].coords), {
+  color: '#D4AF37', weight: 3, opacity: 0.7, dashArray: '6,10'
+}).bindTooltip("Extended European 'St Michael's Sword' lore alignment")
+  .addTo(naturalLayer);
+
+sites.forEach(s => {
+  L.circleMarker(s.coords, {
+    radius: 8, color: '#D4AF37', weight: 2, fillColor: '#F5D060', fillOpacity: 0.85
+  }).bindPopup(`<b>${s.name}</b><br>Traditional "node" on the natural/telluric grid per earth-mysteries lore.<br><i>No instrument measures this — belief/tradition, not physics.</i>`)
+    .bindTooltip(s.name)
+    .addTo(naturalLayer);
+});
+
+// --- Architectural layer (red) ---
+const archLayer = L.layerGroup();
+
+sites.forEach(s => {
+  L.marker(s.coords, {
+    icon: L.divIcon({
+      className: '',
+      html: `<div style="background:#B22222;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;"></div>`,
+      iconSize: [16,16], iconAnchor: [8,16]
+    })
+  }).bindPopup(`<b>${s.name}</b><br>${s.note}`)
+    .bindTooltip(s.name)
+    .addTo(archLayer);
+});
+
+for (let i = 0; i < ukLineOrder.length - 1; i++) {
+  L.polyline([byName[ukLineOrder[i]].coords, byName[ukLineOrder[i+1]].coords], {
+    color: '#B22222', weight: 2, opacity: 0.6, dashArray: '2,8'
+  }).addTo(archLayer);
+}
+
+naturalLayer.addTo(map);
+archLayer.addTo(map);
+
+L.control.layers(
+  { "Satellite": satellite, "Reference (labels)": reference },
+  { "🟡 Natural / Telluric Grid": naturalLayer, "🔴 Architectural Grid": archLayer },
+  { collapsed: false }
+).addTo(map);
+</script>
+</body>
+</html>
